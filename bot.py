@@ -3,7 +3,7 @@ import json
 import asyncio
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ChatJoinRequestHandler, ChatMemberHandler, ContextTypes
-from telegram.error import TelegramError
+from telegram.error import TelegramError, NetworkError, TimedOut
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "8816136841:AAFPZPrrz_7CHuotaUHMHCKZNOhwYowtFYc")
 GROUP_ID = int(os.environ.get("GROUP_ID", "-1001234567890"))
@@ -117,17 +117,29 @@ async def cmd_setlimit(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except ValueError:
         await update.message.reply_text("Invalid number")
 
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    if isinstance(context.error, (NetworkError, TimedOut)):
+        return
+
 def main():
-    app = Application.builder().token(BOT_TOKEN).build()
+    app = (
+        Application.builder()
+        .token(BOT_TOKEN)
+        .connect_timeout(30.0)
+        .read_timeout(30.0)
+        .write_timeout(30.0)
+        .build()
+    )
 
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(ChatJoinRequestHandler(handle_join_request))
     app.add_handler(ChatMemberHandler(handle_member_update, ChatMemberHandler.CHAT_MEMBER))
     app.add_handler(CommandHandler("status", cmd_status))
     app.add_handler(CommandHandler("setlimit", cmd_setlimit))
+    app.add_error_handler(error_handler)
 
     app.run_polling(allowed_updates=["message", "chat_member", "chat_join_request"])
 
 if __name__ == "__main__":
     main()
-        
+    
