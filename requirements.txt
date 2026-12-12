@@ -1,2 +1,1 @@
-pyrogram
-requests
+python-telegram-bot[job-queue]==21.6
